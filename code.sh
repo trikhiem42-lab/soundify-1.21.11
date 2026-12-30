@@ -173,7 +173,13 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-
 @Mixin(SoundManager.class)
 public abstract class SoundManagerMixin {
     @Inject(method = "play(Lnet/minecraft/client/sound/SoundInstance;)V", at = @At("HEAD"), cancellable = true, require = 0)
+private void onPlaySound(SoundInstance sound, CallbackInfo ci) {
+if (sound == null || !SoundifyConfig.INSTANCE.muteVanillaDuplicates) return;
+String id = sound.getId().getPath();
+if (id.startsWith("entity.player.attack") || id.equals("ui.button.click")) ci.cancel();
+}
+}
+EOF
