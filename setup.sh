@@ -19,6 +19,11 @@ EOF
 cat << 'EOF' > build.gradle
 plugins { id 'fabric-loom' version "${loom_version}" }
 version = project.mod_version; group = project.maven_group; base { archivesName = project.archives_base_name }
+loom {
+    mixin {
+        defaultRefmapName = "soundify-refmap.json"
+    }
+}
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
@@ -34,5 +39,5 @@ cat << 'EOF' > src/main/resources/fabric.mod.json
 EOF
 
 cat << 'EOF' > src/main/resources/soundify.mixins.json
-{"required":true,"minVersion":"0.8","package":"com.soundify.mod.mixin","compatibilityLevel":"JAVA_21","client":["SoundSystemMixin"],"injectors":{"defaultRequire":1}}
+{"required":true,"minVersion":"0.8","package":"com.soundify.mod.mixin","compatibilityLevel":"JAVA_21","refmap":"soundify-refmap.json","client":["SoundSystemMixin"],"injectors":{"defaultRequire":1}}
 EOF
