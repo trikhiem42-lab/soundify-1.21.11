@@ -4,7 +4,7 @@ import com.google.gson.*;
 import net.fabricmc.loader.api.FabricLoader;
 import java.io.*;
 public class SoundifyConfig {
-    public boolean enableSoundReplacement = true, enableCaveReverb = true, enableWindSound = true, enableArmorFoley = true, enableHotbarEquipSound = true;
+    public boolean enableSoundReplacement = true, enableCaveReverb = true, enableWindSound = true, enableArmorFoley = true, enableHotbarEquipSound = true, muteVanillaDuplicates = true;
     public float masterEffectVolume = 1.0f;
     private static final File FILE = new File(FabricLoader.getInstance().getConfigDir().toFile(), "soundify.json");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -27,12 +27,25 @@ import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.*;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
 import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.sound.*;
 import net.minecraft.util.ActionResult;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
 public class SoundifyClient implements ClientModInitializer {
+    public static final SoundEvent SWORD_EQUIP = register("sword_equip");
+    public static final SoundEvent PUNCHY_HIT = register("punchy_hit");
+    public static final SoundEvent CRISP_CLICK = register("crisp_click");
+    public static final SoundEvent BLOCK_POP = register("block_pop");
+
+    private static SoundEvent register(String name) {
+        Identifier id = Identifier.of("soundify", name);
+        return Registry.register(Registries.SOUND_EVENT, id, SoundEvent.of(id));
+    }
+
     private int ticks = 0;
     private double lastDist = 0;
     private boolean wasUsingItem = false;
@@ -47,10 +60,10 @@ public class SoundifyClient implements ClientModInitializer {
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             if (world.isClient() && SoundifyConfig.INSTANCE.enableSoundReplacement) {
                 float m = SoundifyConfig.INSTANCE.masterEffectVolume;
-                world.playSound(player, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_CRIT, SoundCategory.PLAYERS, 0.9f * m, 1.35f);
-                world.playSound(player, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.BLOCK_ANVIL_LAND, SoundCategory.PLAYERS, 0.22f * m, 1.85f);
+                float pitch = 0.95f + world.random.nextFloat() * 0.12f;
+                world.playSound(player, entity.getX(), entity.getY(), entity.getZ(), PUNCHY_HIT, SoundCategory.PLAYERS, 1.0f * m, pitch);
                 if (isPlayerInCave(MinecraftClient.getInstance())) {
-                    world.playSound(player, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, SoundCategory.PLAYERS, 0.5f * m, 0.65f);
+                    world.playSound(player, entity.getX(), entity.getY(), entity.getZ(), PUNCHY_HIT, SoundCategory.PLAYERS, 0.45f * m, 0.65f);
                 }
             }
             return ActionResult.PASS;
@@ -60,8 +73,7 @@ public class SoundifyClient implements ClientModInitializer {
             if (world.isClient() && SoundifyConfig.INSTANCE.enableSoundReplacement) {
                 float m = SoundifyConfig.INSTANCE.masterEffectVolume;
                 BlockPos pos = hitResult.getBlockPos();
-                world.playSound(player, pos.getX(), pos.getY(), pos.getZ(), SoundEvents.BLOCK_NOTE_BLOCK_HAT.value(), SoundCategory.BLOCKS, 0.65f * m, 1.35f);
-                world.playSound(player, pos.getX(), pos.getY(), pos.getZ(), SoundEvents.BLOCK_BAMBOO_WOOD_PLACE, SoundCategory.BLOCKS, 0.45f * m, 1.4f);
+                world.playSound(player, pos.getX(), pos.getY(), pos.getZ(), BLOCK_POP, SoundCategory.BLOCKS, 0.85f * m, 1.15f + world.random.nextFloat() * 0.15f);
             }
             return ActionResult.PASS;
         });
@@ -69,10 +81,7 @@ public class SoundifyClient implements ClientModInitializer {
         PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
             if (world.isClient() && SoundifyConfig.INSTANCE.enableSoundReplacement) {
                 float m = SoundifyConfig.INSTANCE.masterEffectVolume;
-                world.playSound(player, pos.getX(), pos.getY(), pos.getZ(), SoundEvents.BLOCK_AMETHYST_BLOCK_BREAK, SoundCategory.BLOCKS, 0.7f * m, 1.25f);
-                if (isPlayerInCave(MinecraftClient.getInstance())) {
-                    world.playSound(player, pos.getX(), pos.getY(), pos.getZ(), SoundEvents.BLOCK_BASALT_BREAK, SoundCategory.BLOCKS, 0.5f * m, 0.6f);
-                }
+                world.playSound(player, pos.getX(), pos.getY(), pos.getZ(), BLOCK_POP, SoundCategory.BLOCKS, 0.9f * m, 0.85f + world.random.nextFloat() * 0.1f);
             }
         });
 
@@ -82,7 +91,7 @@ public class SoundifyClient implements ClientModInitializer {
 
             boolean isScreenOpen = c.currentScreen != null;
             if (SoundifyConfig.INSTANCE.enableSoundReplacement && isScreenOpen != wasScreenOpen) {
-                c.world.playSound(c.player, c.player.getX(), c.player.getY(), c.player.getZ(), SoundEvents.BLOCK_WOODEN_BUTTON_CLICK_ON, SoundCategory.MASTER, 0.45f * m, isScreenOpen ? 1.55f : 1.25f);
+                c.world.playSound(c.player, c.player.getX(), c.player.getY(), c.player.getZ(), CRISP_CLICK, SoundCategory.MASTER, 0.85f * m, isScreenOpen ? 1.15f : 0.92f);
             }
             wasScreenOpen = isScreenOpen;
 
@@ -94,33 +103,28 @@ public class SoundifyClient implements ClientModInitializer {
                 ItemStack stack = c.player.getMainHandStack();
                 Item held = stack.getItem();
                 if (stack.isIn(ItemTags.SWORDS) || held instanceof AxeItem || held instanceof TridentItem || held instanceof MaceItem) {
-                    c.world.playSound(c.player, c.player.getX(), c.player.getY(), c.player.getZ(), SoundEvents.ITEM_ARMOR_EQUIP_IRON.value(), SoundCategory.PLAYERS, 0.65f * m, 1.45f);
-                    c.world.playSound(c.player, c.player.getX(), c.player.getY(), c.player.getZ(), SoundEvents.BLOCK_CHAIN_PLACE, SoundCategory.PLAYERS, 0.4f * m, 1.6f);
+                    c.world.playSound(c.player, c.player.getX(), c.player.getY(), c.player.getZ(), SWORD_EQUIP, SoundCategory.PLAYERS, 0.9f * m, 0.96f + c.world.random.nextFloat() * 0.1f);
                 } else if (held instanceof BowItem || held instanceof CrossbowItem) {
-                    c.world.playSound(c.player, c.player.getX(), c.player.getY(), c.player.getZ(), SoundEvents.ITEM_CROSSBOW_LOADING_START.value(), SoundCategory.PLAYERS, 0.55f * m, 1.4f);
+                    c.world.playSound(c.player, c.player.getX(), c.player.getY(), c.player.getZ(), SWORD_EQUIP, SoundCategory.PLAYERS, 0.75f * m, 1.25f);
                 } else if (!stack.isEmpty()) {
-                    c.world.playSound(c.player, c.player.getX(), c.player.getY(), c.player.getZ(), SoundEvents.BLOCK_NOTE_BLOCK_HAT.value(), SoundCategory.PLAYERS, 0.35f * m, 1.65f);
+                    c.world.playSound(c.player, c.player.getX(), c.player.getY(), c.player.getZ(), CRISP_CLICK, SoundCategory.PLAYERS, 0.65f * m, 1.3f);
                 }
             }
             lastSelectedSlot = currentSlot;
 
             boolean isSwinging = c.player.handSwinging;
             if (SoundifyConfig.INSTANCE.enableSoundReplacement && isSwinging && !wasSwinging) {
-                c.world.playSound(c.player, c.player.getX(), c.player.getY(), c.player.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, SoundCategory.PLAYERS, 0.4f * m, 1.45f);
+                c.world.playSound(c.player, c.player.getX(), c.player.getY(), c.player.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, SoundCategory.PLAYERS, 0.55f * m, 1.55f);
             }
             wasSwinging = isSwinging;
 
             boolean isUsing = c.player.isUsingItem();
             if (SoundifyConfig.INSTANCE.enableSoundReplacement) {
                 if (isUsing && ticks % 6 == 0) {
-                    if (c.player.getActiveItem().getItem() instanceof BowItem) {
-                        c.world.playSound(c.player, c.player.getX(), c.player.getY(), c.player.getZ(), SoundEvents.BLOCK_NOTE_BLOCK_HARP.value(), SoundCategory.PLAYERS, 0.4f * m, 1.65f);
-                    } else {
-                        c.world.playSound(c.player, c.player.getX(), c.player.getY(), c.player.getZ(), SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, SoundCategory.PLAYERS, 0.35f * m, 1.55f);
-                    }
+                    c.world.playSound(c.player, c.player.getX(), c.player.getY(), c.player.getZ(), CRISP_CLICK, SoundCategory.PLAYERS, 0.45f * m, 1.45f);
                 }
                 if (wasUsingItem && !isUsing && c.player.getMainHandStack().getItem() instanceof BowItem) {
-                    c.world.playSound(c.player, c.player.getX(), c.player.getY(), c.player.getZ(), SoundEvents.ENTITY_ARROW_SHOOT, SoundCategory.PLAYERS, 0.85f * m, 1.45f);
+                    c.world.playSound(c.player, c.player.getX(), c.player.getY(), c.player.getZ(), SWORD_EQUIP, SoundCategory.PLAYERS, 0.85f * m, 1.45f);
                 }
             }
             wasUsingItem = isUsing;
@@ -134,9 +138,9 @@ public class SoundifyClient implements ClientModInitializer {
             if (dist - lastDist > 1.75) {
                 lastDist = dist;
                 if (SoundifyConfig.INSTANCE.enableSoundReplacement && c.player.isOnGround()) {
-                    c.world.playSound(c.player, c.player.getX(), c.player.getY(), c.player.getZ(), SoundEvents.BLOCK_AMETHYST_BLOCK_STEP, SoundCategory.PLAYERS, 0.35f * m, 1.15f);
+                    c.world.playSound(c.player, c.player.getX(), c.player.getY(), c.player.getZ(), BLOCK_POP, SoundCategory.PLAYERS, 0.28f * m, 1.55f);
                     if (SoundifyConfig.INSTANCE.enableCaveReverb && isPlayerInCave(c)) {
-                        c.world.playSound(c.player, c.player.getX(), c.player.getY(), c.player.getZ(), SoundEvents.BLOCK_DEEPSLATE_STEP, SoundCategory.PLAYERS, 0.45f * m, 0.65f);
+                        c.world.playSound(c.player, c.player.getX(), c.player.getY(), c.player.getZ(), BLOCK_POP, SoundCategory.PLAYERS, 0.35f * m, 0.65f);
                     }
                 }
                 if (SoundifyConfig.INSTANCE.enableArmorFoley) {
@@ -145,7 +149,7 @@ public class SoundifyClient implements ClientModInitializer {
                         if (!c.player.getEquippedStack(s).isEmpty()) pieces++;
                     }
                     if (pieces > 0) {
-                        c.world.playSound(c.player, c.player.getX(), c.player.getY(), c.player.getZ(), SoundEvents.ITEM_ARMOR_EQUIP_CHAIN.value(), SoundCategory.PLAYERS, 0.2f * pieces * m, 1.3f + c.world.random.nextFloat() * 0.2f);
+                        c.world.playSound(c.player, c.player.getX(), c.player.getY(), c.player.getZ(), SoundEvents.ITEM_ARMOR_EQUIP_CHAIN.value(), SoundCategory.PLAYERS, 0.2f * pieces * m, 1.35f + c.world.random.nextFloat() * 0.2f);
                     }
                 }
             }
@@ -159,3 +163,17 @@ public class SoundifyClient implements ClientModInitializer {
     }
 }
 EOF
+
+cat << 'EOF' > src/main/java/com/soundify/mod/mixin/SoundManagerMixin.java
+package com.soundify.mod.mixin;
+import com.soundify.mod.SoundifyConfig;
+import net.minecraft.client.sound.SoundInstance;
+import net.minecraft.client.sound.SoundManager;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(SoundManager.class)
+public abstract class SoundManagerMixin {
+    @Inject(method = "play(Lnet/minecraft/client/sound/SoundInstance;)V", at = @At("HEAD"), cancellable = true, require = 0)
