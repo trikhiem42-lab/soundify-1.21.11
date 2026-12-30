@@ -1,4 +1,32 @@
-mkdir -p src/main/java/com/soundify/mod/mixin src/main/resources
+mkdir -p src/main/java/com/soundify/mod/mixin src/main/resources/assets/soundify
+
+python3 -c '
+import zlib, struct
+w, h = 64, 64
+rows = []
+for y in range(h):
+    row = bytearray([0])
+    for x in range(w):
+        dx, dy = x - 32, y - 32
+        dist = (dx*dx + dy*dy) ** 0.5
+        bg_r = int(180 + (y / 64.0) * 65)
+        bg_g = int(35 + (y / 64.0) * 55)
+        bg_b = 20
+        if 25 <= dist <= 29:
+            row.extend([255, 200, 60, 255])
+        elif 22 <= dist <= 31:
+            row.extend([255, 130, 30, 255])
+        elif dist < 22 and ((18 <= x <= 21 and 26 <= y <= 38) or (24 <= x <= 27 and 20 <= y <= 44) or (30 <= x <= 34 and 15 <= y <= 49) or (37 <= x <= 40 and 20 <= y <= 44) or (43 <= x <= 46 and 26 <= y <= 38)):
+            row.extend([255, 235, 150, 255])
+        else:
+            row.extend([bg_r, bg_g, bg_b, 255])
+    rows.append(bytes(row))
+raw = b"".join(rows)
+def chunk(tag, data):
+    return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
+png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+open("src/main/resources/assets/soundify/icon.png", "wb").write(png)
+'
 
 cat << 'EOF' > settings.gradle
 pluginManagement { repositories { maven { name = 'Fabric'; url = "https://maven." + "fabricmc.net/" }; mavenCentral(); gradlePluginPortal() } }
@@ -35,7 +63,7 @@ tasks.withType(JavaCompile).configureEach { it.options.release = 21 }
 EOF
 
 cat << 'EOF' > src/main/resources/fabric.mod.json
-{"schemaVersion":1,"id":"soundify","version":"${version}","name":"Soundify","description":"Dynamic sound effects and combat/world audio replacement.","authors":["SoundifyDev"],"license":"MIT","environment":"client","entrypoints":{"client":["com.soundify.mod.SoundifyClient"]},"mixins":["soundify.mixins.json"],"depends":{"fabricloader":">=0.18.0","minecraft":"~1.21.11","java":">=21","fabric-api":"*"}}
+{"schemaVersion":1,"id":"soundify","version":"${version}","name":"Soundify","description":"Soundify Reborn style: crisp weapon equip, punchy combat hits, block SFX & dynamic world audio.","authors":["SoundifyDev"],"license":"MIT","environment":"client","icon":"assets/soundify/icon.png","entrypoints":{"client":["com.soundify.mod.SoundifyClient"]},"mixins":["soundify.mixins.json"],"depends":{"fabricloader":">=0.18.0","minecraft":"~1.21.11","java":">=21","fabric-api":"*"}}
 EOF
 
 cat << 'EOF' > src/main/resources/soundify.mixins.json
