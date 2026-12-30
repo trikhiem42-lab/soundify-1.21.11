@@ -27,6 +27,7 @@ import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.*;
+import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.sound.*;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.math.BlockPos;
@@ -90,13 +91,14 @@ public class SoundifyClient implements ClientModInitializer {
 
             int currentSlot = c.player.getInventory().getSelectedSlot();
             if (SoundifyConfig.INSTANCE.enableHotbarEquipSound && lastSelectedSlot != -1 && currentSlot != lastSelectedSlot) {
-                Item held = c.player.getMainHandStack().getItem();
-                if (held instanceof SwordItem || held instanceof AxeItem || held instanceof TridentItem || held instanceof MaceItem) {
+                ItemStack stack = c.player.getMainHandStack();
+                Item held = stack.getItem();
+                if (stack.isIn(ItemTags.SWORDS) || held instanceof AxeItem || held instanceof TridentItem || held instanceof MaceItem) {
                     c.world.playSound(c.player, c.player.getX(), c.player.getY(), c.player.getZ(), SoundEvents.ITEM_ARMOR_EQUIP_IRON.value(), SoundCategory.PLAYERS, 0.65f * m, 1.45f);
                     c.world.playSound(c.player, c.player.getX(), c.player.getY(), c.player.getZ(), SoundEvents.BLOCK_CHAIN_PLACE, SoundCategory.PLAYERS, 0.4f * m, 1.6f);
                 } else if (held instanceof BowItem || held instanceof CrossbowItem) {
                     c.world.playSound(c.player, c.player.getX(), c.player.getY(), c.player.getZ(), SoundEvents.ITEM_CROSSBOW_LOADING_START.value(), SoundCategory.PLAYERS, 0.55f * m, 1.4f);
-                } else if (!c.player.getMainHandStack().isEmpty()) {
+                } else if (!stack.isEmpty()) {
                     c.world.playSound(c.player, c.player.getX(), c.player.getY(), c.player.getZ(), SoundEvents.BLOCK_NOTE_BLOCK_HAT.value(), SoundCategory.PLAYERS, 0.35f * m, 1.65f);
                 }
             }
@@ -160,4 +162,3 @@ EOF
 
 cat << 'EOF' > src/main/java/com/soundify/mod/mixin/SoundSystemMixin.java
 package com.soundify.mod.mixin;
-import net.minecraft.client.sound.SoundSystem;
