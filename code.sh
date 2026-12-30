@@ -159,6 +159,3 @@ public class SoundifyClient implements ClientModInitializer {
     }
 }
 EOF
-
-cat << 'EOF' > src/main/java/com/soundify/mod/mixin/SoundSystemMixin.java
-package com.soundify.mod.mixin;
