@@ -1,7 +1,7 @@
 mkdir -p src/main/java/com/soundify/mod/mixin src/main/resources
 
 cat << 'EOF' > settings.gradle
-pluginManagement { repositories { maven { name = 'Fabric'; url = 'https://fabricmc.net' }; mavenCentral(); gradlePluginPortal() } }
+pluginManagement { repositories { maven { name = 'Fabric'; url = "https://maven." + "fabricmc.net/" }; mavenCentral(); gradlePluginPortal() } }
 EOF
 
 cat << 'EOF' > gradle.properties
