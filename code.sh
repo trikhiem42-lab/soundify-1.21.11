@@ -67,7 +67,7 @@ public abstract class SoundSystemMixin {
         if (c.world == null || c.player == null) return;
         String id = s.getId().getPath(); SoundSystem sys = (SoundSystem)(Object)this; float m = SoundifyConfig.INSTANCE.masterEffectVolume;
         if (SoundifyConfig.INSTANCE.enableSoundReplacement) {
-            if (id.contains("entity.player.attack")) layer(sys, SoundEvents.ENTITY_PLAYER_ATTACK_CRIT.value().id(), SoundCategory.PLAYERS, 0.45f*m, 1.35f, s);
+            if (id.contains("entity.player.attack")) layer(sys, SoundEvents.ENTITY_PLAYER_ATTACK_CRIT.id(), SoundCategory.PLAYERS, 0.45f*m, 1.35f, s);
             else if (id.contains("entity.arrow.shoot")) layer(sys, SoundEvents.BLOCK_NOTE_BLOCK_HARP.value().id(), SoundCategory.PLAYERS, 0.35f*m, 1.75f, s);
             else if (id.contains("entity.generic.eat") || id.contains("entity.generic.drink")) layer(sys, SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP.id(), SoundCategory.PLAYERS, 0.25f*m, 1.45f, s);
             else if (id.contains(".place") || id.contains(".break")) layer(sys, SoundEvents.BLOCK_NOTE_BLOCK_HAT.value().id(), SoundCategory.BLOCKS, 0.22f*m, 1.25f, s);
