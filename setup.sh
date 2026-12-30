@@ -1,4 +1,4 @@
-mkdir -p src/main/java/com/soundify/mod/mixin src/main/resources/assets/soundify
+mkdir -p src/main/java/com/soundify/mod src/main/resources/assets/soundify
 
 python3 -c '
 import zlib, struct
@@ -47,11 +47,6 @@ EOF
 cat << 'EOF' > build.gradle
 plugins { id 'fabric-loom' version "${loom_version}" }
 version = project.mod_version; group = project.maven_group; base { archivesName = project.archives_base_name }
-loom {
-    mixin {
-        defaultRefmapName = "soundify-refmap.json"
-    }
-}
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
@@ -63,9 +58,5 @@ tasks.withType(JavaCompile).configureEach { it.options.release = 21 }
 EOF
 
 cat << 'EOF' > src/main/resources/fabric.mod.json
-{"schemaVersion":1,"id":"soundify","version":"${version}","name":"Soundify","description":"Soundify Reborn style: crisp weapon equip, punchy combat hits, block SFX & dynamic world audio.","authors":["SoundifyDev"],"license":"MIT","environment":"client","icon":"assets/soundify/icon.png","entrypoints":{"client":["com.soundify.mod.SoundifyClient"]},"mixins":["soundify.mixins.json"],"depends":{"fabricloader":">=0.18.0","minecraft":"~1.21.11","java":">=21","fabric-api":"*"}}
-EOF
-
-cat << 'EOF' > src/main/resources/soundify.mixins.json
-{"required":true,"minVersion":"0.8","package":"com.soundify.mod.mixin","compatibilityLevel":"JAVA_21","refmap":"soundify-refmap.json","client":["SoundSystemMixin"],"injectors":{"defaultRequire":1}}
+{"schemaVersion":1,"id":"soundify","version":"${version}","name":"Soundify","description":"Soundify Reborn style: crisp weapon equip, punchy combat hits, block SFX & dynamic world audio.","authors":["SoundifyDev"],"license":"MIT","environment":"client","icon":"assets/soundify/icon.png","entrypoints":{"client":["com.soundify.mod.SoundifyClient"]},"depends":{"fabricloader":">=0.18.0","minecraft":"~1.21.11","java":">=21","fabric-api":"*"}}
 EOF
