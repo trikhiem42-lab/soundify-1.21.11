@@ -17,7 +17,7 @@ archives_base_name=soundify-1.21.11
 EOF
 
 cat << 'EOF' > build.gradle
-plugins { id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" }
+plugins { id 'fabric-loom' version "${loom_version}" }
 version = project.mod_version; group = project.maven_group; base { archivesName = project.archives_base_name }
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
