@@ -60,7 +60,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(SoundSystem.class)
 public abstract class SoundSystemMixin {
     private static boolean echo = false;
-    @Inject(method = "play(Lnet/minecraft/client/sound/SoundInstance;)V", at = @At("HEAD"))
+    @Inject(method = {"play(Lnet/minecraft/client/sound/SoundInstance;)V", "method_4873"}, at = @At("HEAD"), remap = false, require = 0)
     private void onPlay(SoundInstance s, CallbackInfo ci) {
         if (s == null || echo) return;
         MinecraftClient c = MinecraftClient.getInstance();
